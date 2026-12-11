@@ -1,4 +1,4 @@
-import { process } from "@/data/site";
+import { workflow } from "@/data/site";
 
 export default function Process() {
   return (
@@ -16,7 +16,7 @@ export default function Process() {
           className="absolute bottom-0 left-[11px] top-0 w-px origin-top bg-gradient-to-b from-accent to-cyan"
         />
         <div className="space-y-12">
-          {process.map((s, i) => (
+          {workflow.map((s, i) => (
             <div key={s.title} data-reveal className="relative">
               <span className="absolute -left-10 top-1 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-bg font-mono text-[10px]">
                 {i + 1}

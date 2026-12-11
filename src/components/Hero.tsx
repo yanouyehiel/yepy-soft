@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import { site } from "@/data/site";
@@ -112,12 +113,12 @@ export default function Hero() {
             Voir mes projets
             <span className="transition-transform group-hover:translate-x-1">→</span>
           </a>
-          <a
-            href="#contact"
-            className="rounded-full border border-line px-7 py-3.5 font-medium transition hover:border-ink"
+          <Link
+            href="/contact"
+            className="rounded-full border border-line bg-white/2 px-7 py-3.5 font-medium backdrop-blur transition hover:border-ink"
           >
             Parlons de votre projet
-          </a>
+          </Link>
         </div>
 
         <div className="mt-20 grid gap-4 sm:grid-cols-3">
@@ -127,7 +128,7 @@ export default function Hero() {
               data-hero="stat"
               className="rounded-2xl border border-line bg-white/[0.02] p-5 backdrop-blur"
             >
-              <div className="text-2xl font-semibold">{s.value}</div>
+              <div className="text-2xl font-semibold tracking-tight">{s.value}</div>
               <div className="mt-1 text-sm text-muted">{s.label}</div>
             </div>
           ))}

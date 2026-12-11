@@ -20,11 +20,12 @@ export default function CursorGlow() {
     return () => window.removeEventListener("mousemove", move);
   }, []);
 
+  // Placé sous le contenu (z négatif) pour ne pas voiler le texte.
   return (
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-0 hidden h-[500px] w-[500px] rounded-full opacity-60 [background:radial-gradient(circle,rgba(124,92,255,0.18),transparent_65%)] md:block"
+      className="pointer-events-none fixed left-0 top-0 -z-10 hidden h-[500px] w-[500px] rounded-full [background:radial-gradient(circle,rgba(124,92,255,0.14),transparent_65%)] md:block"
     />
   );
 }

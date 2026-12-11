@@ -19,8 +19,9 @@ export default function About() {
         </h2>
         <div className="space-y-6 text-lg leading-relaxed text-muted">
           <p data-reveal>
-            Je suis {site.name}, {site.title.toLowerCase()} basé au {site.location}. Je mène plusieurs projets clients en parallèle et
-            j&apos;encadre des équipes de 3 à 6 personnes.
+            Je suis <span className="text-ink">{site.name}</span>, ingénieur logiciel full-stack, consultant IT et formateur
+            basé au {site.location}. Je mène plusieurs projets clients en parallèle et j&apos;encadre des équipes de 3 à 6
+            personnes.
           </p>
           <p data-reveal>
             Mon approche : comprendre le besoin métier, poser une architecture propre, livrer vite et en continu, puis
@@ -31,7 +32,7 @@ export default function About() {
 
       <div className="mt-16 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2">
         {points.map((p) => (
-          <div key={p.k} data-reveal className="bg-surface p-8">
+          <div key={p.k} data-reveal className="bg-surface p-8 transition-colors hover:bg-surface-2">
             <div className="font-mono text-sm text-cyan">{p.k}</div>
             <div className="mt-2 text-lg">{p.v}</div>
           </div>

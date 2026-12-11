@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 
+/** Animations au scroll, relancées à chaque changement de page. */
 export default function Animations() {
+  const pathname = usePathname();
+
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
@@ -11,7 +15,7 @@ export default function Animations() {
     const ctx = gsap.context(() => {
       gsap.set("[data-reveal]", { opacity: 0, y: 40 });
       ScrollTrigger.batch("[data-reveal]", {
-        start: "top 88%",
+        start: "top 90%",
         once: true,
         onEnter: (els) =>
           gsap.to(els, {
@@ -19,7 +23,7 @@ export default function Animations() {
             y: 0,
             duration: 0.9,
             ease: "power3.out",
-            stagger: 0.12,
+            stagger: 0.1,
           }),
       });
 
@@ -43,15 +47,17 @@ export default function Animations() {
 
       gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) => {
         gsap.to(el, {
-          yPercent: -25,
+          yPercent: -12,
           ease: "none",
           scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
         });
       });
+
+      ScrollTrigger.refresh();
     });
 
     return () => ctx.revert();
-  }, []);
+  }, [pathname]);
 
   return null;
 }
