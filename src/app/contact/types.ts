@@ -1,4 +1,4 @@
-export type ContactField = "name" | "email" | "company" | "subject" | "budget" | "message";
+export type ContactField = "name" | "email" | "phone" | "company" | "subject" | "budget" | "message";
 
 export type ContactState = {
   status: "idle" | "success" | "error";

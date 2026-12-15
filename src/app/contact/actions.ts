@@ -1,11 +1,14 @@
 "use server";
 
 import { headers } from "next/headers";
-import nodemailer from "nodemailer";
 import { site } from "@/data/site";
 import { budgets, projectTypes, type ContactState, type ContactField } from "./types";
 
-const LIMITS = { name: 100, email: 200, company: 120, subject: 80, budget: 40, message: 5000 };
+const LIMITS = { name: 100, email: 200, phone: 30, company: 120, subject: 80, budget: 40, message: 5000 };
+
+// API GESCo, qui se charge de l'envoi du mail (surchargeable en local via GESCO_API_URL).
+const API_URL = (process.env.GESCO_API_URL || "https://api.gesco-app.com/v2").replace(/\/+$/, "");
+const API_TIMEOUT_MS = 15_000;
 
 // Limite simple anti-spam : 5 envois par IP toutes les 10 minutes (mémoire du serveur).
 const WINDOW_MS = 10 * 60 * 1000;
@@ -20,10 +23,6 @@ function rateLimited(ip: string) {
   return recent.length > MAX_PER_WINDOW;
 }
 
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
   return typeof v === "string" ? v.trim() : "";
@@ -33,6 +32,7 @@ export async function sendContact(_prev: ContactState, formData: FormData): Prom
   const values = {
     name: str(formData, "name"),
     email: str(formData, "email"),
+    phone: str(formData, "phone"),
     company: str(formData, "company"),
     subject: str(formData, "subject"),
     budget: str(formData, "budget"),
@@ -47,6 +47,12 @@ export async function sendContact(_prev: ContactState, formData: FormData): Prom
   const errors: Partial<Record<ContactField, string>> = {};
   if (values.name.length < 2) errors.name = "Indiquez votre nom.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = "Adresse email invalide.";
+  // Chiffres et séparateurs usuels, 8 à 15 chiffres (norme E.164).
+  if (!values.phone) {
+    errors.phone = "Indiquez votre numéro de téléphone.";
+  } else if (!/^\+?[\d\s().-]+$/.test(values.phone) || !/^\d{8,15}$/.test(values.phone.replace(/\D/g, ""))) {
+    errors.phone = "Numéro de téléphone invalide.";
+  }
   if (!projectTypes.includes(values.subject)) errors.subject = "Choisissez un type de projet.";
   if (values.budget && !budgets.includes(values.budget)) errors.budget = "Budget invalide.";
   if (values.message.length < 20) errors.message = "Décrivez votre besoin en quelques phrases (20 caractères minimum).";
@@ -67,53 +73,25 @@ export async function sendContact(_prev: ContactState, formData: FormData): Prom
     };
   }
 
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.error("[contact] SMTP non configuré : définissez SMTP_HOST, SMTP_USER et SMTP_PASS.");
-    return {
-      status: "error",
-      message: `L'envoi est momentanément indisponible. Écrivez-moi directement à ${site.email}.`,
-      values,
-    };
-  }
-
-  const port = Number(SMTP_PORT ?? 465);
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
-
-  const rows: [string, string][] = [
-    ["Nom", values.name],
-    ["Email", values.email],
-    ["Entreprise", values.company || "—"],
-    ["Type de projet", values.subject],
-    ["Budget", values.budget || "—"],
-  ];
-
   try {
-    await transporter.sendMail({
-      from: `"${site.brand} — Contact" <${process.env.SMTP_FROM ?? SMTP_USER}>`,
-      to: process.env.CONTACT_TO ?? site.email,
-      replyTo: { name: values.name, address: values.email },
-      subject: `[${site.brand}] ${values.subject} — ${values.name}`,
-      text: `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${values.message}`,
-      html: `
-        <div style="font-family:system-ui,sans-serif;font-size:15px;color:#111">
-          <h2 style="margin:0 0 16px">Nouveau message depuis ${escapeHtml(site.brand)}</h2>
-          <table style="border-collapse:collapse;margin-bottom:16px">
-            ${rows
-              .map(
-                ([k, v]) =>
-                  `<tr><td style="padding:4px 16px 4px 0;color:#666">${k}</td><td style="padding:4px 0"><strong>${escapeHtml(v)}</strong></td></tr>`,
-              )
-              .join("")}
-          </table>
-          <div style="white-space:pre-wrap;line-height:1.6;padding:16px;background:#f5f5f7;border-radius:8px">${escapeHtml(values.message)}</div>
-        </div>`,
+    const res = await fetch(`${API_URL}/email/portfolio-contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values),
+      cache: "no-store",
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
+
+    if (res.status === 400) {
+      const body = (await res.json().catch(() => null)) as {
+        data?: { errors?: Partial<Record<ContactField, string>> };
+      } | null;
+      const apiErrors = body?.data?.errors;
+      if (apiErrors) {
+        return { status: "error", message: "Merci de corriger les champs indiqués.", errors: apiErrors, values };
+      }
+    }
+    if (!res.ok) throw new Error(`Réponse ${res.status} de l'API`);
   } catch (err) {
     console.error("[contact] Échec de l'envoi :", err);
     return {

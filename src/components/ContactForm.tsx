@@ -83,21 +83,39 @@ export default function ContactForm() {
         </div>
       </div>
 
-      <div>
-        <Label htmlFor="company" optional>
-          Entreprise / organisation
-        </Label>
-        <input
-          id="company"
-          name="company"
-          autoComplete="organization"
-          maxLength={120}
-          defaultValue={v.company}
-          placeholder="Nom de votre structure"
-          className="field"
-          {...a11y("company")}
-        />
-        <FieldError id="company-error" text={err("company")} />
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="phone">Téléphone</Label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            required
+            maxLength={30}
+            defaultValue={v.phone}
+            placeholder="+237 6XX XXX XXX"
+            className="field"
+            {...a11y("phone")}
+          />
+          <FieldError id="phone-error" text={err("phone")} />
+        </div>
+        <div>
+          <Label htmlFor="company" optional>
+            Entreprise / organisation
+          </Label>
+          <input
+            id="company"
+            name="company"
+            autoComplete="organization"
+            maxLength={120}
+            defaultValue={v.company}
+            placeholder="Nom de votre structure"
+            className="field"
+            {...a11y("company")}
+          />
+          <FieldError id="company-error" text={err("company")} />
+        </div>
       </div>
 
       <fieldset {...a11y("subject")}>
